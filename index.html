@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Kalender Projek FolkCrb</title>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="apple-touch-icon.png" />
@@ -23,6 +23,14 @@
       box-sizing: border-box;
     }
 
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+      width: 100%;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #F7F8FC;
@@ -30,6 +38,12 @@
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
+    }
+
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
     }
 
     .folk-gradient-bg {
@@ -232,7 +246,7 @@
   </div>
 
   <!-- APP SHELL (Hidden until logged in) -->
-  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+  <div id="app-shell" class="hidden min-h-screen flex flex-col w-full max-w-full overflow-x-hidden">
 
   <!-- Top Brand Accent Strip -->
   <div class="h-1 w-full folk-gradient-bg"></div>
@@ -254,65 +268,67 @@
         </div>
       </div>
 
-      <!-- Realtime Date & Clock Widget -->
-      <div class="flex items-center gap-2 sm:gap-3 ml-auto">
-        <div class="flex items-center gap-2.5 bg-gray-50 border border-gray-200/90 rounded-xl px-3 py-1.5">
+      <!-- Realtime Date, Clock & Action Controls (Mobile-Safe Wrapping) -->
+      <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
+        <div class="flex items-center gap-2 bg-gray-50 border border-gray-200/90 rounded-xl px-2.5 py-1.5 min-w-0">
           <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot shrink-0" title="Waktu Realtime Aktif"></span>
-          <div class="leading-tight">
-            <div id="realtime-clock" class="text-sm sm:text-base font-bold text-gray-900 tabular-nums tracking-tight">--:--:--</div>
-            <div id="realtime-date" class="text-[11px] text-gray-500 font-medium whitespace-nowrap">Memuat tanggal...</div>
+          <div class="leading-tight min-w-0">
+            <div id="realtime-clock" class="text-xs sm:text-base font-bold text-gray-900 tabular-nums tracking-tight">--:--:--</div>
+            <div id="realtime-date" class="text-[10px] sm:text-[11px] text-gray-500 font-medium truncate">Memuat tanggal...</div>
           </div>
         </div>
 
-        <button
-          id="btn-open-cloud-modal"
-          type="button"
-          title="Pengaturan Penyimpanan Online Google Sheets & Tim"
-          class="px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shrink-0"
-        >
-          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-gray-400 shrink-0"></span>
-          <i data-lucide="cloud" class="w-4 h-4 text-blue-600"></i>
-          <span class="hidden sm:inline">Cloud Tim</span>
-        </button>
-
-        <div class="flex items-center gap-1.5 bg-gray-50 border border-gray-200/90 rounded-xl px-2.5 py-1.5 shrink-0">
-          <div class="w-6 h-6 rounded-full folk-gradient-bg text-white text-[11px] font-bold flex items-center justify-center uppercase shrink-0" id="header-user-avatar">O</div>
-          <div class="hidden md:block leading-tight pr-1">
-            <div id="header-user-name" class="text-xs font-bold text-gray-900 leading-none">Owner</div>
-            <div id="header-user-role" class="text-[10px] text-pink-600 font-semibold mt-0.5">Owner</div>
-          </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
           <button
-            id="btn-open-users-modal"
+            id="btn-open-cloud-modal"
             type="button"
-            title="Kelola Akun Tim (Khusus Owner)"
-            class="hidden p-1 rounded-lg text-gray-500 hover:text-pink-600 hover:bg-pink-50 transition"
+            title="Pengaturan Penyimpanan Online Google Sheets & Tim"
+            class="px-2.5 sm:px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shrink-0"
           >
-            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-gray-400 shrink-0"></span>
+            <i data-lucide="cloud" class="w-4 h-4 text-blue-600"></i>
+            <span class="hidden sm:inline">Cloud Tim</span>
           </button>
+
+          <div class="flex items-center gap-1 bg-gray-50 border border-gray-200/90 rounded-xl px-2 py-1.5 shrink-0">
+            <div class="w-6 h-6 rounded-full folk-gradient-bg text-white text-[11px] font-bold flex items-center justify-center uppercase shrink-0" id="header-user-avatar">O</div>
+            <div class="hidden md:block leading-tight pr-1">
+              <div id="header-user-name" class="text-xs font-bold text-gray-900 leading-none">Owner</div>
+              <div id="header-user-role" class="text-[10px] text-pink-600 font-semibold mt-0.5">Owner</div>
+            </div>
+            <button
+              id="btn-open-users-modal"
+              type="button"
+              title="Kelola Akun Tim (Khusus Owner)"
+              class="hidden p-1 rounded-lg text-gray-500 hover:text-pink-600 hover:bg-pink-50 transition"
+            >
+              <i data-lucide="users" class="w-3.5 h-3.5"></i>
+            </button>
+            <button
+              id="btn-logout"
+              type="button"
+              title="Keluar akun"
+              class="p-1 rounded-lg text-gray-500 hover:text-rose-600 hover:bg-rose-50 transition"
+            >
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
           <button
-            id="btn-logout"
+            id="btn-open-add-modal"
             type="button"
-            title="Keluar akun"
-            class="p-1 rounded-lg text-gray-500 hover:text-rose-600 hover:bg-rose-50 transition"
+            class="folk-gradient-bg text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-xl shadow-sm hover:opacity-95 active:scale-[0.98] transition flex items-center gap-1 shrink-0"
           >
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden xs:inline sm:inline">Tugas</span>
           </button>
         </div>
-
-        <button
-          id="btn-open-add-modal"
-          type="button"
-          class="folk-gradient-bg text-white text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm hover:opacity-95 active:scale-[0.98] transition flex items-center gap-1.5 shrink-0"
-        >
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Tambah Tugas</span>
-        </button>
       </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-28 space-y-4 sm:space-y-5 min-w-0">
 
     <!-- KPI & Progress Overview (Dashboard Only) -->
     <section id="section-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -992,7 +1008,7 @@ function doPost(e) {
   <!-- Bottom Navigation Bar: Dashboard & Kalender -->
   <nav
     aria-label="Menu Navigasi Utama"
-    class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200/90 shadow-[0_-4px_20px_rgba(17,24,39,0.05)]"
+    style="padding-bottom: env(safe-area-inset-bottom);" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200/90 shadow-[0_-4px_20px_rgba(17,24,39,0.05)]"
   >
     <div class="max-w-md mx-auto px-4 py-2 grid grid-cols-2 gap-2">
       <button
