@@ -1270,6 +1270,7 @@ function doPost(e) {
 
       const CLOUD_URL_KEY = 'folkcrb_cloud_endpoint_v1';
       let cloudSyncTimer = null;
+      let lastLocalEditTs = 0;
 
       function getCloudUrl() {
         try {
@@ -1299,10 +1300,11 @@ function doPost(e) {
           // Ignore storage errors
         }
         if (!skipCloudPush && getCloudUrl()) {
+          lastLocalEditTs = Date.now();
           if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
           cloudSyncTimer = setTimeout(function () {
             pushToGoogleSheets(true);
-          }, 600);
+          }, 400);
         }
       }
 
@@ -2926,22 +2928,30 @@ function doPost(e) {
             updatedBy: state.currentUser ? state.currentUser.username : 'Tim',
             updatedAt: new Date().toISOString()
           });
-          await fetch(url, {
+          const res = await fetch(url, {
             method: 'POST',
-            mode: 'no-cors',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: payload
           });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const text = await res.text();
+          let parsed = null;
+          try { parsed = JSON.parse(text); } catch (e) {}
+          if (!parsed || !parsed.ok) {
+            throw new Error('Server Google tidak mengembalikan konfirmasi simpan');
+          }
+          els.cloudStatusDot.className = 'w-2 h-2 rounded-full shrink-0 bg-emerald-500';
+          updateCloudUI('Tersimpan di Google Sheets (' + state.tasks.length + ' tugas • ' + new Date().toLocaleTimeString('id-ID') + ').');
           if (!silent) {
-            updateCloudUI('Berhasil menyimpan data ke Google Sheets (' + new Date().toLocaleTimeString('id-ID') + ').');
-            showToast('Data tersimpan ke Google Sheets');
+            showToast('Data tersimpan ke Google Sheets (' + state.tasks.length + ' tugas)');
           }
           return true;
         } catch (err) {
+          els.cloudStatusDot.className = 'w-2 h-2 rounded-full shrink-0 bg-rose-500';
+          updateCloudUI('Gagal menyimpan ke Google Sheets (' + (err && err.message ? err.message : 'Koneksi ditolak') + '). Pastikan deployment Apps Script berstatus "Jalankan sebagai: Saya" & "Siapa saja".');
           if (!silent) {
-            updateCloudUI('Gagal terhubung ke URL Google Sheets. Pastikan Web App di-deploy dengan akses "Siapa saja" dan dibuka di browser utama.');
-            showToast('Sinkronisasi cloud gagal', 'danger');
+            showToast('Gagal simpan ke Google Sheets', 'danger');
           }
           return false;
         }
@@ -2951,6 +2961,10 @@ function doPost(e) {
         const url = getCloudUrl();
         if (!isValidHttpsEndpoint(url)) {
           if (!silent) showToast('Masukkan URL Web App HTTPS yang valid terlebih dahulu', 'danger');
+          return false;
+        }
+        // Hindari menimpa perubahan lokal yang baru saja disimpan dalam 4 detik terakhir
+        if (silent && (Date.now() - lastLocalEditTs < 4000)) {
           return false;
         }
         try {
@@ -2963,6 +2977,11 @@ function doPost(e) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           if (data && Array.isArray(data.sheets) && Array.isArray(data.tasks)) {
+            // Jika sheet cloud masih benar-benar kosong (belum pernah disimpan) & lokal sudah ada data, jangan hapus data lokal
+            if (!data.updatedAt && data.tasks.length === 0 && state.tasks.length > 0 && state.currentUser) {
+              await pushToGoogleSheets(true);
+              return true;
+            }
             if (Array.isArray(data.users) && data.users.length) {
               state.users = data.users;
             }
@@ -2973,14 +2992,16 @@ function doPost(e) {
             }
             saveState(true);
             renderAll();
-            updateCloudUI('Berhasil menarik ' + state.tasks.length + ' tugas dari Google Sheets.');
-            if (!silent) showToast('Data tim berhasil dimuat dari Google Sheets');
+            els.cloudStatusDot.className = 'w-2 h-2 rounded-full shrink-0 bg-emerald-500';
+            updateCloudUI('Tersinkron: ' + state.tasks.length + ' tugas (' + new Date().toLocaleTimeString('id-ID') + ').');
+            if (!silent) showToast('Data tim berhasil dimuat (' + state.tasks.length + ' tugas)');
             return true;
           }
           throw new Error('Format data tidak valid');
         } catch (err) {
+          els.cloudStatusDot.className = 'w-2 h-2 rounded-full shrink-0 bg-rose-500';
           if (!silent) {
-            updateCloudUI('Tidak dapat menarik data dari Google Sheets. Pastikan URL benar dan akses Web App disetel ke "Siapa saja".');
+            updateCloudUI('Gagal memuat dari Google Sheets (' + (err && err.message ? err.message : 'Error') + '). Pastikan akses Web App disetel ke "Siapa saja".');
             showToast('Gagal memuat data cloud', 'danger');
           }
           return false;
